@@ -10,6 +10,28 @@ import ResultCard from '../components/ResultCard';
 
 const sampleText = 'You are so dumb and worthless, nobody likes you.';
 
+const getRequestErrorMessage = (error, fallback) => {
+  const responseData = error?.response?.data;
+
+  if (typeof responseData === 'string' && responseData.trim()) {
+    return responseData;
+  }
+
+  if (typeof responseData?.error === 'string' && responseData.error.trim()) {
+    return responseData.error;
+  }
+
+  if (typeof responseData?.message === 'string' && responseData.message.trim()) {
+    return responseData.message;
+  }
+
+  if (typeof error?.message === 'string' && error.message.trim() && error.message !== 'Network Error') {
+    return error.message;
+  }
+
+  return fallback;
+};
+
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 24 },
   animate: { opacity: 1, y: 0 },
@@ -208,6 +230,14 @@ export default function DetectionPage() {
     };
   }, [imagePreview]);
 
+  const persistAnalysis = useCallback(async (payload) => {
+    try {
+      await saveAnalysis(payload);
+    } catch (persistError) {
+      console.warn('Analysis was generated but could not be saved.', persistError);
+    }
+  }, []);
+
   const formatTime = (s) =>
     `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
 
@@ -279,20 +309,24 @@ export default function DetectionPage() {
       return;
     }
 
+    setError('');
+    setVoiceError('');
     setLoading(true);
     setProcessingStep(stepLabel);
     try {
       const response = await analyzeText(textToAnalyze);
       setResult(response);
-      await saveAnalysis({
+      setError('');
+      await persistAnalysis({
         text: textToAnalyze,
         prediction: response.prediction,
         confidence: response.confidence,
         toxicityScore: response.toxicityScore,
         abusiveWords: response.abusiveWords,
-      }).catch(() => {});
+      });
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to analyze message. Please try again.');
+      setResult(null);
+      setError(getRequestErrorMessage(err, 'Failed to analyze message. Please try again.'));
     } finally {
       setLoading(false);
       setProcessingStep('');
@@ -384,15 +418,17 @@ export default function DetectionPage() {
       try {
         const response = await analyzeVoiceText(finalTranscript);
         setResult(response);
-        await saveAnalysis({
+        setVoiceError('');
+        await persistAnalysis({
           text: finalTranscript,
           prediction: response.prediction,
           confidence: response.confidence,
           toxicityScore: response.toxicityScore,
           abusiveWords: response.abusiveWords,
-        }).catch(() => {});
+        });
       } catch (err) {
-        setVoiceError(err.response?.data?.error || 'Analysis service unavailable. Please try again.');
+        setResult(null);
+        setVoiceError(getRequestErrorMessage(err, 'Analysis service unavailable. Please try again.'));
       } finally {
         setLoading(false);
         setProcessingStep('');
@@ -411,16 +447,18 @@ export default function DetectionPage() {
           setVoiceError('No speech detected in this recording. Please speak clearly and try again.');
         } else {
           setResult(response);
-          await saveAnalysis({
+          setVoiceError('');
+          await persistAnalysis({
             text: response.transcription,
             prediction: response.prediction,
             confidence: response.confidence,
             toxicityScore: response.toxicityScore,
             abusiveWords: response.abusiveWords,
-          }).catch(() => {});
+          });
         }
       } catch (err) {
-        setVoiceError(err.response?.data?.error || 'Voice analysis failed. Check that the ML server is running.');
+        setResult(null);
+        setVoiceError(getRequestErrorMessage(err, 'Voice analysis failed. Check that the ML server is running.'));
       } finally {
         setLoading(false);
         setProcessingStep('');
