@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import Violation from '../models/Violation.js';
 import ModerationLog from '../models/ModerationLog.js';
 import { getMlPredictUrl } from '../services/mlClient.js';
+import { logActivity } from '../services/activityLogger.js';
 
 const VIOLATION_THRESHOLD = 3;
 const AUTO_SUSPEND_CREDIBILITY_THRESHOLD = 20;
@@ -73,6 +74,13 @@ export const createPost = async (req, res) => {
         });
       }
 
+      await logActivity({
+        req,
+        user,
+        action: 'post_blocked',
+        details: { toxicityScore, abusiveWords },
+      });
+
       return res.status(403).json({ 
         error: 'Post blocked: Cyberbullying detected.',
         toxicityScore,
@@ -87,6 +95,13 @@ export const createPost = async (req, res) => {
     const post = await Post.create({
       author: req.user._id,
       content,
+    });
+
+    await logActivity({
+      req,
+      user,
+      action: 'create_post',
+      details: { postId: post._id },
     });
 
     const populatedPost = await Post.findById(post._id).populate('author', 'username credibilityScore');
@@ -165,6 +180,13 @@ export const addComment = async (req, res) => {
         });
       }
 
+      await logActivity({
+        req,
+        user,
+        action: 'comment_blocked',
+        details: { postId, toxicityScore, abusiveWords },
+      });
+
       return res.status(403).json({ 
         error: 'Comment blocked: Cyberbullying detected.',
         toxicityScore,
@@ -180,6 +202,13 @@ export const addComment = async (req, res) => {
       author: req.user._id,
       post: postId,
       content,
+    });
+
+    await logActivity({
+      req,
+      user,
+      action: 'create_comment',
+      details: { postId, commentId: comment._id },
     });
 
     const populatedComment = await Comment.findById(comment._id).populate('author', 'username credibilityScore');

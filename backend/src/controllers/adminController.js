@@ -3,6 +3,8 @@ import ModerationLog from '../models/ModerationLog.js';
 import Violation from '../models/Violation.js';
 import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
+import ActivityLog from '../models/ActivityLog.js';
+import { logActivity } from '../services/activityLogger.js';
 
 // @desc    Get all users (for admin dashboard)
 // @route   GET /api/admin/users
@@ -83,7 +85,30 @@ export const suspendUser = async (req, res) => {
       admin: req.user._id,
     });
 
+    await logActivity({
+      req,
+      user: req.user,
+      action: 'user_suspended',
+      details: { targetUserId: user._id, targetUsername: user.username, reason: user.suspensionReason },
+    });
+
     res.json({ message: 'User suspended successfully' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// @desc    Get activity logs (signup, login, detections, posts, chat)
+// @route   GET /api/admin/activities
+// @access  Private/Admin
+export const getActivityLogs = async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    const logs = await ActivityLog.find({})
+      .populate('user', 'username email role')
+      .sort({ createdAt: -1 })
+      .limit(limit);
+    res.json(logs);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

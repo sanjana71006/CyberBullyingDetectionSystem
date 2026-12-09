@@ -40,6 +40,14 @@ const userSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    loginCount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 );

@@ -6,6 +6,7 @@ import Message from '../models/Message.js';
 import ModerationLog from '../models/ModerationLog.js';
 import Violation from '../models/Violation.js';
 import { getMlPredictUrl } from './mlClient.js';
+import { logActivity } from './activityLogger.js';
 
 const VIOLATION_THRESHOLD = 3;
 
@@ -149,6 +150,12 @@ export const initSocket = (server) => {
           
           const savedMessage = await messageDoc.save();
 
+          await logActivity({
+            user: sender,
+            action: 'chat_message_sent',
+            details: { receiverId, messageId: savedMessage._id },
+          });
+
           // Send to receiver
           io.to(receiverId.toString()).emit('receive_message', savedMessage);
           
@@ -192,6 +199,12 @@ export const initSocket = (server) => {
             toxicityScore,
             abusiveWords,
             suggestedRewrite: generateRewrite(text, abusiveWords),
+          });
+
+          await logActivity({
+            user: sender,
+            action: 'chat_message_blocked',
+            details: { receiverId, toxicityScore, abusiveWords },
           });
 
           if (callback) callback({ status: 'blocked', reason: 'cyberbullying_detected' });

@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Violation from '../models/Violation.js';
 import jwt from 'jsonwebtoken';
+import { logActivity } from '../services/activityLogger.js';
 
 const AUTO_SUSPEND_CREDIBILITY_THRESHOLD = 20;
 
@@ -16,6 +17,13 @@ export const registerUser = async (req, res) => {
 
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
     if (userExists) {
+      await logActivity({
+        req,
+        username: username || 'unknown',
+        email: email || '',
+        action: 'signup_failed',
+        details: { reason: 'User already exists' },
+      });
       return res.status(400).json({ error: 'User already exists' });
     }
 
@@ -27,6 +35,13 @@ export const registerUser = async (req, res) => {
     });
 
     if (user) {
+      await logActivity({
+        req,
+        user,
+        action: 'signup',
+        details: { role: user.role },
+      });
+
       res.status(201).json({
         _id: user._id,
         username: user.username,
@@ -51,6 +66,12 @@ export const loginUser = async (req, res) => {
 
     // If no user with this email, return a generic error
     if (!user) {
+      await logActivity({
+        req,
+        email: email || '',
+        action: 'login_failed',
+        details: { reason: 'User not found' },
+      });
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -64,6 +85,12 @@ export const loginUser = async (req, res) => {
     // Check suspension BEFORE password — suspended users get a clear, specific error
     if (user.isSuspended) {
       const reason = user.suspensionReason || `Account blocked: credibility score is below ${AUTO_SUSPEND_CREDIBILITY_THRESHOLD}.`;
+      await logActivity({
+        req,
+        user,
+        action: 'login_blocked',
+        details: { reason },
+      });
       return res.status(403).json({
         error: 'account_suspended',
         message: reason,
@@ -72,8 +99,25 @@ export const loginUser = async (req, res) => {
 
     // Now verify password
     if (!(await user.comparePassword(password))) {
+      await logActivity({
+        req,
+        user,
+        action: 'login_failed',
+        details: { reason: 'Invalid password' },
+      });
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+
+    user.lastLoginAt = new Date();
+    user.loginCount = (user.loginCount || 0) + 1;
+    await user.save();
+
+    await logActivity({
+      req,
+      user,
+      action: 'login_success',
+      details: { loginCount: user.loginCount, credibilityScore: user.credibilityScore },
+    });
 
     res.json({
       _id: user._id,
@@ -81,6 +125,8 @@ export const loginUser = async (req, res) => {
       email: user.email,
       role: user.role,
       credibilityScore: user.credibilityScore,
+      lastLoginAt: user.lastLoginAt,
+      loginCount: user.loginCount,
       token: generateToken(user._id),
     });
   } catch (error) {
