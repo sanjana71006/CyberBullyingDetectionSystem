@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiCheckCircle } from 'react-icons/fi';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 export default function SignupPage() {
   const [username, setUsername] = useState('');
@@ -20,7 +21,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      await axios.post('http://localhost:5000/api/auth/register', {
+      await axios.post(`${API_BASE_URL}/auth/register`, {
         username,
         email,
         password,

@@ -4,8 +4,8 @@ import axios from 'axios';
 import User from '../models/User.js';
 import Violation from '../models/Violation.js';
 import ModerationLog from '../models/ModerationLog.js';
+import { getMlPredictUrl } from '../services/mlClient.js';
 
-const ML_API_URL = process.env.ML_API_URL || 'http://localhost:8000/predict';
 const VIOLATION_THRESHOLD = 3;
 const AUTO_SUSPEND_CREDIBILITY_THRESHOLD = 20;
 
@@ -41,7 +41,7 @@ export const createPost = async (req, res) => {
     let abusiveWords = [];
 
     try {
-      const mlResponse = await axios.post(ML_API_URL, { text: content });
+      const mlResponse = await axios.post(getMlPredictUrl(), { text: content });
       isBullying = mlResponse.data.prediction === 1;
       toxicityScore = mlResponse.data.toxicity_score;
       abusiveWords = mlResponse.data.abusive_words;
@@ -133,7 +133,7 @@ export const addComment = async (req, res) => {
     let abusiveWords = [];
 
     try {
-      const mlResponse = await axios.post(ML_API_URL, { text: content });
+      const mlResponse = await axios.post(getMlPredictUrl(), { text: content });
       isBullying = mlResponse.data.prediction === 1;
       toxicityScore = mlResponse.data.toxicity_score;
       abusiveWords = mlResponse.data.abusive_words;

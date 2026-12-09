@@ -1,9 +1,29 @@
 import axios from 'axios';
 import FormData from 'form-data';
 
+function resolveMlBaseUrl(rawUrl) {
+  const trimmed = (rawUrl || 'http://localhost:8000').trim().replace(/\/+$/, '');
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return withProtocol.endsWith('/predict')
+    ? withProtocol.slice(0, -'/predict'.length)
+    : withProtocol;
+}
+
+export function getMlBaseUrl() {
+  return resolveMlBaseUrl(process.env.ML_API_URL);
+}
+
+export function getMlPredictUrl() {
+  return `${getMlBaseUrl()}/predict`;
+}
+
 const mlApi = axios.create({
-  baseURL: process.env.ML_API_URL || 'http://localhost:8000',
   timeout: 60000, // voice prediction takes longer
+});
+
+mlApi.interceptors.request.use((config) => {
+  config.baseURL = getMlBaseUrl();
+  return config;
 });
 
 export async function predictMessage(text) {

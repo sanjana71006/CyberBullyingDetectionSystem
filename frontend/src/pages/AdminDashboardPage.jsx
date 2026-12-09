@@ -9,6 +9,7 @@ import {
   BarChart, Bar, Cell, PieChart, Pie, Legend
 } from 'recharts';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
@@ -212,8 +213,8 @@ export default function AdminDashboardPage() {
     setLoading(true);
     try {
       const [usersRes, logsRes] = await Promise.all([
-        axios.get('http://localhost:5000/api/admin/users'),
-        axios.get('http://localhost:5000/api/admin/logs'),
+        axios.get(`${API_BASE_URL}/admin/users`),
+        axios.get(`${API_BASE_URL}/admin/logs`),
       ]);
       setUsers(usersRes.data);
       setLogs(logsRes.data);
@@ -229,7 +230,7 @@ export default function AdminDashboardPage() {
     if (activeTab === 'analytics') {
       setAL(true);
       const token = localStorage.getItem('token');
-      axios.get('http://localhost:5000/api/analytics/admin', {
+      axios.get(`${API_BASE_URL}/analytics/admin`, {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then(r => setAnalytics(r.data))
@@ -243,7 +244,7 @@ export default function AdminDashboardPage() {
 
   const handleSuspend = async (userId) => {
     try {
-      await axios.post(`http://localhost:5000/api/admin/users/${userId}/suspend`, { reason: 'Admin Manual Suspension' });
+      await axios.post(`${API_BASE_URL}/admin/users/${userId}/suspend`, { reason: 'Admin Manual Suspension' });
       fetchData();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to suspend user');

@@ -5,8 +5,8 @@ import User from '../models/User.js';
 import Message from '../models/Message.js';
 import ModerationLog from '../models/ModerationLog.js';
 import Violation from '../models/Violation.js';
+import { getMlPredictUrl } from './mlClient.js';
 
-const ML_API_URL = process.env.ML_API_URL || 'http://localhost:8000/predict';
 const VIOLATION_THRESHOLD = 3;
 
 const isCyberbullyingPrediction = (prediction, category) => {
@@ -114,7 +114,7 @@ export const initSocket = (server) => {
         // 1. Call Python ML API
         let prediction = 0, confidence = 0, toxicityScore = 0, abusiveWords = [], predictionCategory = null;
         try {
-          const mlResponse = await axios.post(ML_API_URL, { text });
+          const mlResponse = await axios.post(getMlPredictUrl(), { text });
           const mlData = mlResponse.data;
           prediction = mlData.prediction;
           confidence = mlData.confidence;

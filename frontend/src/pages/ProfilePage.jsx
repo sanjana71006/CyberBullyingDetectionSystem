@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FiAlertOctagon } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 export default function ProfilePage() {
   const { user, logout, updateUser } = useAuth();
@@ -14,7 +15,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/auth/profile');
+        const { data } = await axios.get(`${API_BASE_URL}/auth/profile`);
         setViolations(data.violationsCount || 0);
         updateUser({ credibilityScore: data.credibilityScore });
       } catch (err) {

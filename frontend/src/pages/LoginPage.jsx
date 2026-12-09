@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FiShieldOff, FiAlertOctagon, FiCheckCircle } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 function SuspendedModal({ onClose, reason }) {
   return (
@@ -78,7 +79,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const { data } = await axios.post('http://localhost:5000/api/auth/login', {
+      const { data } = await axios.post(`${API_BASE_URL}/auth/login`, {
         email,
         password,
       });

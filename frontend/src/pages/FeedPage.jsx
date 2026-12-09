@@ -6,6 +6,7 @@ import {
   FiChevronDown, FiChevronUp, FiAlertOctagon
 } from 'react-icons/fi';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 // ── Toxicity Warning Banner ─────────────────────────────────────────────────
 function ToxicCommentBanner({ msg, words, score, onDismiss }) {
@@ -54,7 +55,7 @@ function PostCard({ post, currentUser, updateUser }) {
   const loadComments = useCallback(async () => {
     if (commentsLoaded) return;
     try {
-      const { data } = await axios.get(`http://localhost:5000/api/social/posts/${post._id}/comments`);
+      const { data } = await axios.get(`${API_BASE_URL}/social/posts/${post._id}/comments`);
       setComments(data);
       setLoaded(true);
     } catch { /* ignore */ }
@@ -73,7 +74,7 @@ function PostCard({ post, currentUser, updateUser }) {
 
     try {
       const { data } = await axios.post(
-        `http://localhost:5000/api/social/posts/${post._id}/comments`,
+        `${API_BASE_URL}/social/posts/${post._id}/comments`,
         { content: commentText }
       );
       setComments(prev => [...prev, data]);
@@ -228,7 +229,7 @@ export default function FeedPage() {
 
   const fetchPosts = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/social/posts');
+      const { data } = await axios.get(`${API_BASE_URL}/social/posts`);
       setPosts(data);
     } catch { setError('Failed to load posts'); }
     finally { setLoading(false); }
@@ -239,7 +240,7 @@ export default function FeedPage() {
     if (!newPost.trim()) return;
     setError('');
     try {
-      const { data } = await axios.post('http://localhost:5000/api/social/posts', { content: newPost });
+      const { data } = await axios.post(`${API_BASE_URL}/social/posts`, { content: newPost });
       setPosts([data, ...posts]);
       setNewPost('');
       if (updateUser) updateUser({ credibilityScore: Math.min(100, (user?.credibilityScore || 100) + 1) });

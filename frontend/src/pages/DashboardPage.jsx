@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import { API_BASE_URL } from '../utils/api';
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
@@ -61,8 +62,8 @@ export default function DashboardPage() {
     const load = async () => {
       try {
         const [statsRes, analyticsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/social/stats'),
-          axios.get('http://localhost:5000/api/analytics'),
+          axios.get(`${API_BASE_URL}/social/stats`),
+          axios.get(`${API_BASE_URL}/analytics`),
         ]);
         setStats(statsRes.data);
         setAnalytics(analyticsRes.data);

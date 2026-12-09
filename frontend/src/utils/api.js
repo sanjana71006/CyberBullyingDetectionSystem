@@ -1,7 +1,16 @@
 import axios from 'axios';
 
+function resolveApiBaseUrl(rawUrl) {
+  const trimmed = (rawUrl || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_URL);
+export const SOCKET_URL = API_BASE_URL.replace(/\/api$/, '');
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   timeout: 60000,  // voice uploads can take a while
 });
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import { API_BASE_URL, SOCKET_URL } from '../utils/api';
 import { FiSend, FiAlertTriangle, FiUser, FiInfo, FiEdit2, FiCheckCircle } from 'react-icons/fi';
 
 export default function ChatPage() {
@@ -17,7 +18,7 @@ export default function ChatPage() {
 
   // Fetch contacts
   useEffect(() => {
-    axios.get('http://localhost:5000/api/social/users')
+    axios.get(`${API_BASE_URL}/social/users`)
       .then(({ data }) => setUsers(data))
       .catch(err => console.error('Failed to fetch users', err));
   }, [user]);
@@ -27,7 +28,7 @@ export default function ChatPage() {
     const token = localStorage.getItem('token');
     if (!token) return;
 
-    const newSocket = io('http://localhost:5000', { auth: { token } });
+    const newSocket = io(SOCKET_URL, { auth: { token } });
     setSocket(newSocket);
 
     newSocket.on('receive_message', (msg) => {
@@ -108,7 +109,7 @@ export default function ChatPage() {
                   onClick={async () => {
                     setActiveChat(u);
                     try {
-                      const { data } = await axios.get(`http://localhost:5000/api/social/messages/${u._id}`);
+                      const { data } = await axios.get(`${API_BASE_URL}/social/messages/${u._id}`);
                       setMessages(data);
                     } catch { setMessages([]); }
                   }}

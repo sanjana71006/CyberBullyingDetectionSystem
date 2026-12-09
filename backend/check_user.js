@@ -1,8 +1,18 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 import Message from './src/models/Message.js';
 import User from './src/models/User.js';
 
-const uri = 'mongodb+srv://vortexcorelmrvs_db_user:CyberwithVortexcore@cyberbullyingdetector.usgtjbl.mongodb.net/';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+
+const uri = process.env.MONGODB_URI;
+if (!uri) {
+  console.error('MONGODB_URI is not set in backend/.env');
+  process.exit(1);
+}
 
 async function check() {
   await mongoose.connect(uri);
