@@ -6,6 +6,7 @@ import analyticsRoutes from './routes/analyticsRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import socialRoutes from './routes/socialRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import { getDbStatus } from './config/db.js';
 
 const app = express();
 
@@ -14,7 +15,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 
 app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', service: 'cybershield-backend' });
+  res.status(200).json({ status: 'ok', service: 'cybershield-backend', ...getDbStatus() });
 });
 
 app.use('/api', analyzeRoutes);
