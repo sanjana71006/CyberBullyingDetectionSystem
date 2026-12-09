@@ -3,10 +3,22 @@ import FormData from 'form-data';
 
 function resolveMlBaseUrl(rawUrl) {
   const trimmed = (rawUrl || 'http://localhost:8000').trim().replace(/\/+$/, '');
-  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return withProtocol.endsWith('/predict')
-    ? withProtocol.slice(0, -'/predict'.length)
-    : withProtocol;
+  let normalized = trimmed;
+  if (!/^https?:\/\//i.test(normalized)) {
+    const [hostPart, ...rest] = normalized.split('/');
+    const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(hostPart);
+    const hasPort = hostPart.includes(':');
+    const hasDot = hostPart.includes('.');
+    if (!isLocal && !hasPort && !hasDot) {
+      normalized = `https://${[ `${hostPart}.onrender.com`, ...rest ].join('/')}`;
+    } else {
+      const protocol = isLocal || hasPort ? 'http://' : 'https://';
+      normalized = `${protocol}${normalized}`;
+    }
+  }
+  return normalized.endsWith('/predict')
+    ? normalized.slice(0, -'/predict'.length)
+    : normalized;
 }
 
 export function getMlBaseUrl() {

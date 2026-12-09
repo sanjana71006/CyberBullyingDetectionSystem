@@ -2,8 +2,16 @@ import axios from 'axios';
 
 function resolveApiBaseUrl(rawUrl) {
   const trimmed = (rawUrl || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
-  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
+  let normalized = trimmed;
+  if (!/^https?:\/\//i.test(normalized)) {
+    const [hostPart, ...rest] = normalized.split('/');
+    const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(hostPart);
+    const hasDotOrPort = hostPart.includes('.') || hostPart.includes(':');
+    const resolvedHost = !isLocal && !hasDotOrPort ? `${hostPart}.onrender.com` : hostPart;
+    const protocol = isLocal ? 'http://' : 'https://';
+    normalized = `${protocol}${[resolvedHost, ...rest].join('/')}`;
+  }
+  return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
 }
 
 export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_URL);
